@@ -59,6 +59,18 @@ const generateSessionTitle = async (
   return text.trim().replace(/^["']|["']$/g, "");
 };
 
+async function updateSessionTitle(sessionId: string, message: string) {
+  try {
+    const title = await generateSessionTitle(message);
+
+    await db.orm.public.Session.where({ id: sessionId })
+      .update({ title: await generateSessionTitle(message) })
+
+  } catch (error) {
+    console.error("Failed to update session title:", error);
+  }
+}
+
 const app = new Hono()
   .get("/", async (c) => {
     const sessions = await db.orm.public.Session
@@ -100,7 +112,11 @@ const app = new Hono()
     }
     const session = await db.orm.public.Session.create({
       ...data,
-      title : await generateSessionTitle(initialMessage.content),
+      title: initialMessage.content
+        .trim()
+        .split(/\s+/)
+        .slice(0, 5)
+        .join(" ") || "New Session",
       userId: 'mock-user',
       cwd: data.cwd ?? ""
     });

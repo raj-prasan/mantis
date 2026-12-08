@@ -4,7 +4,6 @@ import { zValidator } from "@hono/zod-validator";
 import { streamSSE ,SSEStreamingApi} from "hono/streaming";
 import { streamText as aiStreamText } from "ai"
 import { db } from "@mantis/database/client";
-import type { Prisma } from "@mantis/database"
 import { type ChatStreamEvent, type messagePart, toolCallArgsSchema, messagePartsSchema } from "@mantis/shared";
 import type { Mode, MessageStatus } from "@mantis/database/enums";
 import * as Sentry from "@sentry/hono/bun";

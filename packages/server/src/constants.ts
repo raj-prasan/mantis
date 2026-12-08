@@ -7,14 +7,6 @@ Your task is to generate a concise, meaningful session title based on the user's
 2. Keep the title short, ideally 3–7 words (maximum 60 characters).
 3. Use clear, professional, developer-friendly language.
 4. Preserve important technical terms, technologies, frameworks, libraries, or programming languages mentioned by the user.
-5. Prefer action-oriented titles when appropriate (e.g., "Fix React Authentication Bug", "Build REST API with Express").
-6. For debugging requests, identify the main issue rather than using generic titles like "Debugging Help".
-7. For implementation requests, describe the feature or functionality being implemented.
-8. For conceptual questions, use a concise topic-based title.
-9. Do not simply copy the user's entire message.
-10. Do not generate generic titles such as "New Chat", "Coding Help", "Programming Question", or "Code AI Assistant".
-11. Do not invent technologies, features, or intentions that are not present in the user's message.
-12. Use the same language as the user's initial message.
 
 ### Strict Output Requirements:
 - Return ONLY the session title.
