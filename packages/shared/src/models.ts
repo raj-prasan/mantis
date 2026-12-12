@@ -94,7 +94,7 @@ export const  SUPPORTED_CHAT_MODELS = [
     },
   },
   {
-    id: "meta/muse-ember-1.1",
+    id: "nvidia/nemotron-3.5-lightning-free",
     provider: "ai-sdk",
     pricing: {
       inputUsdPerMillionToken: 0,
