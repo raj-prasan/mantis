@@ -25,11 +25,11 @@ export function createBashTool(cwd: string) {
     }),
     execute: async ({ command, timeout }) => {
       const isWindows = process.platform === "win32";
-      const workingDirectory = cwd || process.cwd();
+      const workingDirectory = cwd;
       const proc = Bun.spawn(
         isWindows
           ? ["cmd.exe", "/d", "/s", "/c", command]
-          : ["/bin/bash", "-lc", command],
+          : ["bash", "-lc", command],
         {
           cwd: workingDirectory,
           stdout: "pipe",

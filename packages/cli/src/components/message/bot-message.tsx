@@ -139,19 +139,12 @@ function summarizeToolResult(part: ClientToolCallPart): ToolSummary {
       if (!Array.isArray(output.matches)) return { details: [], failed: false };
       const matches = output.matches.filter((match): match is string => typeof match === "string");
       const details = [`${matches.length}${output.truncated ? "+" : ""} file${matches.length === 1 ? "" : "s"} found`];
-      details.push(...matches.slice(0, 2).map((match) => truncate(match, MAX_TOOL_DETAIL_LENGTH)));
       return { details: details.slice(0, MAX_TOOL_DETAILS), failed: false };
     }
     case "grep": {
       if (!Array.isArray(output.matches)) return { details: [], failed: false };
       const matches = output.matches.filter(isRecord);
       const details = [`${matches.length}${output.truncated ? "+" : ""} match${matches.length === 1 ? "" : "es"} found`];
-      for (const match of matches.slice(0, 2)) {
-        const path = typeof match.path === "string" ? match.path : "";
-        const line = typeof match.line === "number" ? `:${match.line}` : "";
-        const text = typeof match.text === "string" ? ` ${match.text}` : "";
-        details.push(truncate(`${path}${line}${text}`, MAX_TOOL_DETAIL_LENGTH));
-      }
       return { details: details.slice(0, MAX_TOOL_DETAILS), failed: false };
     }
     default:
@@ -202,27 +195,19 @@ function ToolCallPart({ part }: { part: ClientToolCallPart }) {
       : theme.success;
 
   return (
-    <box
-      flexDirection="column"
-      border={["left"]}
-      borderColor={statusColor}
-      backgroundColor={theme.surface}
-      paddingX={1}
-    >
-      <box flexDirection="row" gap={1}>
-        <text fg={statusColor} attributes={TextAttributes.BOLD}>
-          {!done ? "●" : failed ? "×" : "✓"}
+    <box flexDirection="row" gap={1} paddingX={1}>
+      <text fg={statusColor} attributes={TextAttributes.DIM}>
+        {!done ? "●" : failed ? "×" : "✓"}
+      </text>
+      <text fg={theme.accent} attributes={TextAttributes.DIM}>
+        {part.name}
+      </text>
+      {title && <text fg={theme.text} attributes={TextAttributes.DIM}>{title}</text>}
+      {!done && (
+        <text attributes={TextAttributes.DIM} fg={theme.textMuted}>
+          running
         </text>
-        <text fg={theme.accent} attributes={TextAttributes.BOLD}>
-          {part.name}
-        </text>
-        {title && <text fg={theme.text}>{title}</text>}
-        {!done && (
-          <text attributes={TextAttributes.DIM} fg={theme.textMuted}>
-            running
-          </text>
-        )}
-      </box>
+      )}
       {summary.details.map((detail, index) => (
         <text
           key={`${part.id}-${index}`}
@@ -271,7 +256,7 @@ export function BotMessage({
       <box
         width="100%"
         flexDirection="column"
-        gap={1}
+        gap={0}
         paddingX={2}
         paddingY={1}
       >
@@ -281,8 +266,8 @@ export function BotMessage({
           </text>
         )}
         {parts.map((part, index) => renderPart(part, index, theme.text))}
-        {parts.length !== 0 && (
-          <box flexDirection="row" gap={1}>
+        {parts.length !== 0 && !streaming &&  (
+          <box flexDirection="row" gap={1} paddingTop={0.5}>
             <text attributes={TextAttributes.DIM}>{model}</text>
             {duration && (
               <>
