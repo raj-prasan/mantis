@@ -9,8 +9,9 @@ import type { SessionData } from "../components/message";
 import { useToast } from "../providers/toast";
 import { apiClient } from "../lib/api-client";
 import { getErrorMessage } from "../lib/http-errors";
-import { type Message, useChat } from "../hooks/use-chat";
+import { type ClientMessagePart, type Message, useChat } from "../hooks/use-chat";
 import { type SupportedChatModelId } from "@mantis/shared";
+import { messagePartsSchema } from "@mantis/shared";
 import prettyMs from "pretty-ms";
 import { usePromptConfig } from "../providers/prompt-config";
 
@@ -30,13 +31,25 @@ function mapDbMessages(dbMessages: SessionData["messages"]): Message[] {
         model: m.model as SupportedChatModelId,
       }
     }
+    const parsedParts = messagePartsSchema.safeParse(m.parts);
+    const parts: ClientMessagePart[] = parsedParts.success
+      ? parsedParts.data.map((part) =>
+          part.type === "tool-call"
+            ? {
+                ...part,
+                status: part.result === undefined ? "calling" : "done",
+              }
+            : part,
+        )
+      : [{ type: "text", text: m.content }];
+
     return {
       id: m.id,
       role: "assistant",
       content: m.content,
       mode: m.mode,
       model: m.model as SupportedChatModelId,
-      parts: [{ type: "text", text: m.content }],
+      parts,
       ...(m.duration != null ? {duration: prettyMs(m.duration * 1000)} : {})
     }
   })

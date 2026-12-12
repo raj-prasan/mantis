@@ -2,12 +2,19 @@ import { Hono } from "hono";
 import z from "zod";
 import { zValidator } from "@hono/zod-validator";
 import { streamSSE ,SSEStreamingApi} from "hono/streaming";
-import { streamText as aiStreamText } from "ai"
+import { stepCountIs, streamText as aiStreamText } from "ai"
 import { db } from "@mantis/database/client";
 import { type ChatStreamEvent, type messagePart, toolCallArgsSchema, messagePartsSchema } from "@mantis/shared";
 import type { Mode, MessageStatus } from "@mantis/database/enums";
 import * as Sentry from "@sentry/hono/bun";
 import { isSupportedChatModel, resolveChatModel } from "../lib/models";
+import { CHAT_SYSTEM_PROMPTS } from "../constants";
+import { createBashTool } from "../tools/bash";
+import { createReadTool } from "../tools/read";
+import { createWriteTool } from "../tools/write";
+import { createEditTool } from "../tools/edit";
+import { createGlobTool } from "../tools/glob";
+import { createGrepTool } from "../tools/grep";
 
 const submitSchema = z.object({
   content: z.string(),
@@ -53,11 +60,12 @@ type StreamParams = {
   model: string;
   history: { role: "user" | "assistant"; content: string }[];
   mode: Mode;
+  cwd: string;
   abortController: AbortController;
 };
 
 async function streamAIResponse(stream : SSEStreamingApi, params: StreamParams) {
-  const { sessionId, model, history, mode, abortController } = params;
+  const { sessionId, model, history, mode, cwd, abortController } = params;
   const startTime = Date.now();
   const parts : messagePart[] = []
   const resolvedModel = resolveChatModel(model);
@@ -66,9 +74,25 @@ async function streamAIResponse(stream : SSEStreamingApi, params: StreamParams) 
   try {
     const result = aiStreamText({
       model: resolvedModel.model,
+      system: CHAT_SYSTEM_PROMPTS[mode],
       messages: history,
       abortSignal: abortController.signal,
-      providerOptions : resolvedModel.providerOptions
+      providerOptions : resolvedModel.providerOptions,
+      stopWhen: stepCountIs(10),
+      tools: mode === "build"
+        ? {
+            bash: createBashTool(cwd),
+            read: createReadTool(cwd),
+            write: createWriteTool(cwd),
+            edit: createEditTool(cwd),
+            glob: createGlobTool(cwd),
+            grep: createGrepTool(cwd),
+          }
+        : {
+            read: createReadTool(cwd),
+            glob: createGlobTool(cwd),
+            grep: createGrepTool(cwd),
+          },
     });
     for await (const chunk of result.stream) {
       if (stream.aborted) break;
@@ -242,6 +266,7 @@ const app = new Hono()
         model: lastMessage.model,
         history,
         mode: lastMessage.mode,
+        cwd: session.cwd,
         abortController,
       })
     }, async(err, stream) => {
@@ -302,6 +327,7 @@ const app = new Hono()
       model: data.model,
       history,
       mode: data.mode,
+      cwd: session.cwd,
       abortController,
     });
   },

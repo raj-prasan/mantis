@@ -203,8 +203,6 @@ export function useChat(
               emitParts(activeStream.requestId, parts);
               break;
             }
-            case "reasoning-delta":
-              break;
             case "tool-call":
               parts.push({
                 type: "tool-call",
