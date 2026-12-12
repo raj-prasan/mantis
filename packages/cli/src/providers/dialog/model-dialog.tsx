@@ -11,7 +11,7 @@ import {
   DialogSearchList,
   type DialogSearchItem,
 } from "../../components/command-menu/dialog-search-list"
-import { DEFAULT_CHAT_MODEL_ID, type SupportedChatModelId,SUPPORTED_CHAT_MODELS } from "@mantis/shared"
+import { type SupportedChatModelId,SUPPORTED_CHAT_MODELS } from "@mantis/shared"
 import { usePromptConfig } from "../prompt-config"
 
 

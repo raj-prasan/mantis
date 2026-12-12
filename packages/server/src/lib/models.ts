@@ -44,6 +44,14 @@ function openAIReasoning(reasoningEffort: "low" | "medium" | "high"): ProviderOp
     }
   };
 }
+function AISDKReasoning(reasoningEffort: "low" | "medium" | "high"): ProviderOptions {
+  return {
+    aisdk: {
+      reasoningEffort,
+      reasoningSummary: "auto"
+    }
+  };
+}
 
 function googleThinking(thinkingBudget: number): ProviderOptions {
   return {
@@ -72,6 +80,9 @@ const OPENAI_PROVIDER_OPTIONS: Partial<Record<openAiModelId, ProviderOptions>> =
 const GOOGLE_PROVIDER_OPTIONS: Partial<Record<googleModelId, ProviderOptions>> = {
   "gemini-3.6-flash": googleThinking(8192),
   "gemini-3.5-flash-lite": googleThinking(2048)
+}
+const AISDK_PROVIDER_OPTIONS: Partial<Record<AISDKModelId, ProviderOptions>> = {
+  "meta/muse-ember-1.1": AISDKReasoning("medium")
 }
 
 function assertUnsupportedProvider(provider: never): never {
@@ -107,6 +118,7 @@ function resolveAISDKModel(modelId: AISDKModelId): ResolvedModel {
     model: modelId,
     provider: "ai-sdk",
     modelId,
+    providerOptions: AISDK_PROVIDER_OPTIONS[modelId]
   }
 }
 

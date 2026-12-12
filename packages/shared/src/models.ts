@@ -94,7 +94,7 @@ export const  SUPPORTED_CHAT_MODELS = [
     },
   },
   {
-    id: "stealth/glyph-cluster",
+    id: "meta/muse-ember-1.1",
     provider: "ai-sdk",
     pricing: {
       inputUsdPerMillionToken: 0,

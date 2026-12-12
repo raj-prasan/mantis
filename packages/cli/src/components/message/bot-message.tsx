@@ -1,7 +1,11 @@
 import { TextAttributes } from "@opentui/core";
 import { useTheme } from "../../providers/theme/context";
-import type { ClientMessagePart, ClientToolCallPart } from "../../hooks/use-chat";
+import type {
+  ClientMessagePart,
+  ClientToolCallPart,
+} from "../../hooks/use-chat";
 import type { Mode } from "@mantis/database/enums";
+import { randomLoadingMessage } from "../../../../server/src/constants";
 
 const MAX_ARGS_LENGTH = 80;
 const MAX_RESULT_LINES = 5;
@@ -48,15 +52,14 @@ function ReasoningPart({ text }: { text: string }) {
 
   return (
     <box flexDirection="column">
-      <text attributes={TextAttributes.DIM} fg={theme.textMuted}>
+      <text attributes={TextAttributes.DIM} fg={theme.info}>
         Thinking
       </text>
-      <box
-        border={["left"]}
-        borderColor={theme.border}
-        paddingLeft={1}
-      >
-        <text attributes={TextAttributes.DIM | TextAttributes.ITALIC} fg={theme.textMuted}>
+      <box paddingLeft={1}>
+        <text
+          attributes={TextAttributes.DIM | TextAttributes.ITALIC}
+          fg={theme.textMuted}
+        >
           {content}
         </text>
       </box>
@@ -141,19 +144,25 @@ export function BotMessage({
         paddingX={2}
         paddingY={1}
       >
+        {streaming && parts.length === 0 && (
+          <text attributes={TextAttributes.DIM} fg={theme.info}>
+            {randomLoadingMessage()}{"..."}
+          </text>
+        )}
         {parts.map((part, index) => renderPart(part, index, theme.text))}
-        <box flexDirection="row" gap={1}>
-          <text fg={modeColor}>{streaming ? "…" : "•"}</text>
-          <text fg={modeColor}>{mode === "plan" ? "Plan" : "Build"}</text>
-          <text attributes={TextAttributes.DIM} fg={theme.textMuted}>{">"}</text>
-          <text attributes={TextAttributes.DIM}>{model}</text>
-          {duration && (
-            <>
-              <text attributes={TextAttributes.DIM} fg={theme.textMuted}>{">"}</text>
-              <text attributes={TextAttributes.DIM}>{duration}</text>
-            </>
-          )}
-        </box>
+        {parts.length !== 0 && (
+          <box flexDirection="row" gap={1}>
+            <text attributes={TextAttributes.DIM}>{model}</text>
+            {duration && (
+              <>
+                <text attributes={TextAttributes.DIM} fg={theme.textMuted}>
+                  {">"}
+                </text>
+                <text attributes={TextAttributes.DIM}>{duration}</text>
+              </>
+            )}
+          </box>
+        )}
       </box>
     </box>
   );

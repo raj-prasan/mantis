@@ -10,8 +10,9 @@ import { useToast } from "../providers/toast";
 import { apiClient } from "../lib/api-client";
 import { getErrorMessage } from "../lib/http-errors";
 import { type Message, useChat } from "../hooks/use-chat";
-import { DEFAULT_CHAT_MODEL_ID, type SupportedChatModelId } from "@mantis/shared";
+import { type SupportedChatModelId } from "@mantis/shared";
 import prettyMs from "pretty-ms";
+import { usePromptConfig } from "../providers/prompt-config";
 
 
 
@@ -46,6 +47,7 @@ function SessionChat({ session }: { session: SessionData }) {
     mapDbMessages(session.messages)
   )
   const {messages, streaming, submit, abort} = useChat(session.id, initialMessages)
+  const { mode, model } = usePromptConfig();
   const { isTopLayer } = useKeyboardLayer();
 
   useEffect(() => {
@@ -70,7 +72,7 @@ function SessionChat({ session }: { session: SessionData }) {
       messages={messages}
       streaming={streaming}
       onSubmit={(text) => {
-        void submit({ userText: text, mode: "build", model: DEFAULT_CHAT_MODEL_ID });
+        void submit({ userText: text, mode, model });
       }}
       emptyText="This session has no messages yet."
       inputDisabled={isStreaming}

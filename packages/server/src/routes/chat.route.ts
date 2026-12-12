@@ -8,7 +8,6 @@ import { type ChatStreamEvent, type messagePart, toolCallArgsSchema, messagePart
 import type { Mode, MessageStatus } from "@mantis/database/enums";
 import * as Sentry from "@sentry/hono/bun";
 import { isSupportedChatModel, resolveChatModel } from "../lib/models";
-import { el } from "zod/locales";
 
 const submitSchema = z.object({
   content: z.string(),

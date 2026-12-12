@@ -36,3 +36,52 @@ Title: Fix Undefined Property Access Error
 
 User: "What is the difference between SQL and NoSQL databases?"
 Title: SQL vs NoSQL Databases`
+
+
+export const loadingWords = [
+  "Thinking",
+  "Processing",
+  "Analyzing",
+  "Exploring",
+  "Reasoning",
+  "Synthesizing",
+  "Optimizing",
+  "Creating",
+  "Imagining",
+  "Discovering",
+  "Connecting",
+  "Brewing",
+  "Quantum",
+  "Nebula",
+  "Stardust",
+  "Curiosity",
+  "Infinity",
+  "Cosmos",
+  "Eureka",
+  "Aurora",
+  "Synapse",
+  "Lumina",
+  "Paradox",
+  "Horizon",
+  "Serendipity",
+  "Insight",
+  "Wisdom",
+  "Innovation",
+  "Intelligence",
+  "Creativity",
+  "Possibility",
+  "Evolution",
+  "Clarity",
+  "Wonder",
+  "Spectrum",
+  "Neural",
+  "Abstract",
+  "Alchemy",
+  "Envision",
+  "Unravel"
+];
+
+export const randomLoadingMessage = () =>
+  loadingWords[
+    Math.floor(Math.random() * 38)
+  ];

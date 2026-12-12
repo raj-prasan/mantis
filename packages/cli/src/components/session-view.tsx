@@ -23,12 +23,8 @@ type MessageListProps = {
 };
 
 function MessageList({ messages, streaming }: MessageListProps) {
-  // Only show the in-progress reply once some text has arrived; until then
-  // the spinner under the input bar is the only indicator.
   const inProgress =
-    streaming?.status === "streaming" && streaming.parts.length > 0
-      ? streaming
-      : null;
+    streaming?.status === "streaming" ? streaming : null;
 
   return (
     <box width="100%" flexDirection="column">

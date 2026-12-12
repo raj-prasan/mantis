@@ -3,10 +3,10 @@ import { z } from "zod";
 import { useLocation, useNavigate } from "react-router";
 import { SessionView } from "../components/session-view";
 import type { ChatMessage } from "../components/message";
-import { DEFAULT_CHAT_MODEL_ID } from "@mantis/shared";
 import { useToast } from "../providers/toast";
 import { apiClient } from "../lib/api-client";
 import { getErrorMessage } from "../lib/http-errors";
+import { usePromptConfig } from "../providers/prompt-config";
 
 const newSessionStateSchema = z.object({
   message: z.string(),
@@ -16,6 +16,7 @@ export function NewSession() {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
+  const { mode, model } = usePromptConfig();
   const hasStartedRef = useRef(false);
 
   const state = useMemo(() => {
@@ -46,8 +47,8 @@ export function NewSession() {
             initialMessage: {
               role: "user",
               content: state.message,
-              mode: "build",
-              model: DEFAULT_CHAT_MODEL_ID,
+              mode,
+              model,
             },
           },
         });
@@ -78,7 +79,7 @@ export function NewSession() {
     return () => {
       ignore = true;
     };
-  }, [state, navigate, toast]);
+  }, [state, navigate, toast, mode, model]);
 
   // Show the user's message right away while the session is being created.
   const messages = useMemo<ChatMessage[]>(() => {
@@ -88,11 +89,11 @@ export function NewSession() {
         id: "pending-message",
         role: "user",
         content: state.message,
-        mode: "build",
-        model: DEFAULT_CHAT_MODEL_ID,
+        mode,
+        model,
       },
     ];
-  }, [state]);
+  }, [state, mode, model]);
 
   if (!state) return null;
 
