@@ -6,6 +6,7 @@ import { useKeyboardLayer } from "../../providers/keyboard-layer";
 export type UseCommandMenuOptions = {
   value: string;
   commands?: Command[];
+  getQuery?: (value: string) => string | null;
   enabled?: boolean;
   onExecute: (command: Command) => void;
 };
@@ -24,10 +25,11 @@ export type CommandMenuState = {
 export function useCommandMenu({
   value,
   commands = COMMANDS,
+  getQuery: getQueryFromValue = getCommandQuery,
   enabled = true,
   onExecute,
 }: UseCommandMenuOptions): CommandMenuState {
-  const query = getCommandQuery(value);
+  const query = getQueryFromValue(value);
   const [dismissedQuery, setDismissedQuery] = useState<string | null>(null);
   const [rawActiveIndex, setRawActiveIndex] = useState(0);
   const {push, pop, isTopLayer, setResponder} = useKeyboardLayer()

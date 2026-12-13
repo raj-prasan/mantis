@@ -7,15 +7,30 @@ export type CommandMenuProps = {
   activeIndex: number;
   onSelect: (command: Command) => void;
   onExecute: (command: Command) => void;
+  emptyMessage?: string;
 };
 
 const MAX_VISIBLE = 8;
 
-export function CommandMenu({ commands, activeIndex, onSelect, onExecute }: CommandMenuProps) {
+export function CommandMenu({ commands, activeIndex, onSelect, onExecute, emptyMessage }: CommandMenuProps) {
   const { theme } = useTheme();
 
-  if(commands.length === 0){
-    return
+  if (commands.length === 0) {
+    if (!emptyMessage) return;
+    return (
+      <box
+        width="100%"
+        flexShrink={0}
+        border
+        borderStyle="single"
+        borderColor={theme.border}
+        backgroundColor={theme.surface}
+        paddingLeft={2}
+        paddingRight={2}
+      >
+        <text fg={theme.textMuted}>{emptyMessage}</text>
+      </box>
+    );
   }
 
   const start = Math.max(

@@ -1,8 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyBinding, TextareaRenderable } from "@opentui/core";
 import { StatusBar } from "./status-bar";
-import { CommandMenu, getCommandValue, useCommandMenu, type Command, type CommandContext } from "./command-menu";
+import {
+  CommandMenu,
+  getCommandQuery,
+  getCommandValue,
+  useCommandMenu,
+  type Command,
+  type CommandContext,
+} from "./command-menu";
 import { useKeyboard, useRenderer } from "@opentui/react";
+import { readdir } from "node:fs/promises";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { useToast } from "../providers/toast";
 import { useNavigate } from "react-router";
 import { useKeyboardLayer } from "../providers/keyboard-layer";
@@ -31,7 +40,67 @@ export function Inputbar({ onSubmit, disabled = false, clearOnSubmit = false }: 
   const { toast } = useToast();
   const textareaRef = useRef<TextareaRenderable | null>(null);
   const [value, setValue] = useState("");
+  const [fileCommands, setFileCommands] = useState<Command[]>([]);
+  const [fileLoading, setFileLoading] = useState(false);
   const {isTopLayer, setResponder} = useKeyboardLayer();
+  const fileReference = getFileReferenceQuery(value);
+
+  useEffect(() => {
+    if (!fileReference) {
+      setFileCommands([]);
+      setFileLoading(false);
+      return;
+    }
+
+    let ignore = false;
+    const root = resolve(process.cwd());
+    const directory = resolve(root, fileReference.directory || ".");
+    const relativeDirectory = relative(root, directory);
+
+    if (
+      relativeDirectory === ".." ||
+      relativeDirectory.startsWith(`..${sep}`) ||
+      isAbsolute(relativeDirectory)
+    ) {
+      setFileCommands([]);
+      setFileLoading(false);
+      return;
+    }
+
+    setFileLoading(true);
+    const loadFiles = async () => {
+      try {
+        const entries = await readdir(directory, { withFileTypes: true });
+        if (ignore) return;
+        setFileCommands(
+          entries.map((entry) => {
+            const entryPath = `${fileReference.directory}${entry.name}`;
+            const isDirectory = entry.isDirectory();
+            return {
+              name: entry.name,
+              description: "",
+              value: `@${entryPath}${isDirectory ? "/" : ""}`,
+            };
+          }),
+        );
+      } catch (error) {
+        if (ignore) return;
+        setFileCommands([]);
+        toast({
+          message: error instanceof Error ? error.message : String(error),
+          variant: "error",
+          duration: 3000,
+        });
+      } finally {
+        if (!ignore) setFileLoading(false);
+      }
+    };
+
+    void loadFiles();
+    return () => {
+      ignore = true;
+    };
+  }, [fileReference?.directory, toast]);
 
   const handleExecute = (command: Command) => {
     if (command.action){
@@ -56,10 +125,33 @@ export function Inputbar({ onSubmit, disabled = false, clearOnSubmit = false }: 
     setValue(next);
   };
 
+  const handleFileReference = (command: Command) => {
+    if (!fileReference) return;
+    const selection = getCommandValue(command);
+    const next = `${value.slice(0, fileReference.start)}${selection}${selection.endsWith("/") ? "" : " "}`;
+    const buffer = textareaRef.current?.editBuffer;
+    if (buffer) {
+      buffer.replaceText(next);
+      buffer.setCursor(0, next.length);
+    }
+    setValue(next);
+  };
+
+  const handleMenuExecute = (command: Command) => {
+    if (fileReference) {
+      handleFileReference(command);
+      return;
+    }
+    handleExecute(command);
+  };
+
   const commandMenu = useCommandMenu({
     value,
+    commands: fileReference ? fileCommands : undefined,
+    getQuery: (currentValue) =>
+      fileReference ? fileReference.name : getCommandQuery(currentValue),
     enabled: !disabled,
-    onExecute: handleExecute,
+    onExecute: handleMenuExecute,
   });
 
   const handleSubmit = () => {
@@ -102,7 +194,14 @@ export function Inputbar({ onSubmit, disabled = false, clearOnSubmit = false }: 
           commands={commandMenu.matches}
           activeIndex={commandMenu.activeIndex}
           onSelect={commandMenu.select}
-          onExecute={handleExecute}
+          onExecute={handleMenuExecute}
+          emptyMessage={
+            fileReference
+              ? fileLoading
+                ? "Loading files..."
+                : "No files or folders found"
+              : undefined
+          }
         />
       )}
       <box
@@ -134,4 +233,23 @@ export function Inputbar({ onSubmit, disabled = false, clearOnSubmit = false }: 
       </box>
     </box>
   )
+}
+
+function getFileReferenceQuery(value: string) {
+  const match = /(?:^|\s)@([^\s]*)$/.exec(value);
+  if (!match) return null;
+
+  const reference = match[1];
+  if (reference === undefined) return null;
+  const separatorIndex = Math.max(reference.lastIndexOf("/"), reference.lastIndexOf("\\"));
+  const directory =
+    separatorIndex < 0
+      ? ""
+      : `${reference.slice(0, separatorIndex + 1).replace(/\\/g, "/")}`;
+
+  return {
+    start: value.length - reference.length - 1,
+    directory,
+    name: reference.slice(separatorIndex + 1),
+  };
 }
