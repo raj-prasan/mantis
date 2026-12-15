@@ -3,13 +3,14 @@ import { HTTPException } from "hono/http-exception";
 import { db } from "@mantis/database/client";
 import { sentry } from "@sentry/hono/bun";
 import sessions from "./routes/session.route"
+import auth from "./routes/auth.route"
 import chat from "./routes/chat.route";
 import * as Sentry from "@sentry/hono/bun";
 // The Postgres client connects lazily in the background
 await db.connect();
 
 const app = new Hono();
-
+import { requireAuth } from "./middleware/require-auth";
 app.use(
   sentry(app, {
     dsn: "https://8c483fc3f13640c6bab57c01bb7e7a5e@o4511586131902464.ingest.us.sentry.io/4512368000630784",
@@ -49,8 +50,10 @@ app.onError((error,c)=>{
   }, 500)
 })
 
+app.use("/sessions/*", requireAuth);
+app.use("/chat/*", requireAuth);
 
-const routes = app.route("/sessions", sessions).route("/chat", chat);
+const routes = app.route("/sessions", sessions).route("/chat", chat).route("auth", auth);
 
 export type AppType = typeof routes;
 

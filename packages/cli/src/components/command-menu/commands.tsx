@@ -3,6 +3,8 @@ import { ThemePicker } from "../../providers/dialog/theme-picker";
 import { SessionDialogContent } from "../../providers/dialog/sessions-dialog";
 import { ModelDialogContent } from "../../providers/dialog/model-dialog";
 
+import { performLogin } from "../../lib/oauth";
+import { clearAuth } from "../../lib/auth";
 
 export const COMMANDS: Command[] = [
   {
@@ -50,8 +52,15 @@ export const COMMANDS: Command[] = [
   {
     name: "login",
     description : "Sign in with you browser",
-    action : (ctx)=> {
-      ctx.toast({message: "Opening browser to sign you in",variant: "success",duration: 3000});
+    action : async(ctx)=> {
+      ctx.toast({message: "Opening browser for login...",variant: "success",duration: 3000});
+      try{
+        await performLogin();
+        ctx.toast({message: "Login successful",variant: "success",duration: 3000});
+      }
+      catch(err){
+        ctx.toast({message: `Login failed: ${err}`,variant: "error",duration: 3000});
+      }
     }
   },
   {
@@ -59,7 +68,8 @@ export const COMMANDS: Command[] = [
     description : "Sign out of your account",
     aliases:  ["signout"],
     action : (ctx)=> {
-      ctx.toast({message: "Signed out",variant: "success",duration: 3000});
+      clearAuth();
+      ctx.toast({message: "Logged out",variant: "success",duration: 3000});
     }
   },
   {

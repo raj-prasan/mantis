@@ -9,6 +9,7 @@ import type { Role,Mode, MessageStatus} from "@mantis/database/enums";
 import { generateText } from "ai";
 import { resolveChatModel } from "../lib/models";
 import { GENERATE_TITLE_PROMPT } from "../constants";
+import type { AuthenticatedEnv } from "../middleware/require-auth";
 const createSessionSchema = z.object({
   title: z.string(),
   cwd: z.string().optional(),
@@ -71,11 +72,13 @@ async function updateSessionTitle(sessionId: string, message: string) {
   }
 }
 
-const app = new Hono()
+const app = new Hono<AuthenticatedEnv>()
   .get("/", async (c) => {
+    const userId = c.get("userId");
     const sessions = await db.orm.public.Session
       .orderBy((s) => s.createdAt.desc())
       .select("id", "createdAt", "title")
+      .where({userId})
       .all();
 
     Sentry.logger.info("Fetched sessions", {
@@ -86,6 +89,7 @@ const app = new Hono()
   })
   .get("/:id", async (c) => {
     const id = c.req.param("id");
+    const userId = c.get("userId");
     const session = await db.orm.public.Session.where({ id })
       .include("messages",
         (m) => m.orderBy((m) => m.createdAt.asc()))
@@ -94,7 +98,7 @@ const app = new Hono()
     if (!session) {
       Sentry.logger.error("Session not found", {
         sessionId: id,
-        userId: "mock-user"
+        userId: userId
       });
       
       return c.json({ error: "Session Not Founnd" }, 404);
@@ -110,6 +114,8 @@ const app = new Hono()
     if (!initialMessage) {
       throw new Error("Initial Message cant be empty")
     }
+    const userId = c.get("userId");
+
     const session = await db.orm.public.Session.create({
       ...data,
       title: initialMessage.content
@@ -117,7 +123,7 @@ const app = new Hono()
         .split(/\s+/)
         .slice(0, 5)
         .join(" ") || "New Session",
-      userId: 'mock-user',
+      userId: c.get("userId"),
       cwd: data.cwd ?? ""
     });
     
@@ -130,7 +136,7 @@ const app = new Hono()
     }
     Sentry.logger.info("Session created", {
       sessionId: session.id,
-      userId: "mock-user",
+      userId: userId,
       title: session.title,
       initialMessage: !!initialMessage,
       cwd: session.cwd,
