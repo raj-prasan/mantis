@@ -5,6 +5,7 @@ import { ModelDialogContent } from "../../providers/dialog/model-dialog";
 
 import { performLogin } from "../../lib/oauth";
 import { clearAuth } from "../../lib/auth";
+import { openBillingPortal, openUpgradeCheckout } from "../../lib/upgrade";
 
 export const COMMANDS: Command[] = [
   {
@@ -74,7 +75,31 @@ export const COMMANDS: Command[] = [
   },
   {
     name: "upgrade",
-    description : "Buy more credits"
+    description : "Buy more credits",
+    value : "/upgrade",
+    action : async(ctx)=> {
+      ctx.toast({message: "Opening checkout...",variant: "info",duration: 3000});
+
+      try{
+        await openUpgradeCheckout();
+      }
+      catch(err){
+        ctx.toast({message: `Checkout failed: ${err}`,variant: "error",duration: 3000});
+      }
+    }
+  },
+  {
+    name: "billing",
+    description: "Manage billing and credits",
+    action: async (ctx) => {
+      ctx.toast({ message: "Opening billing portal...", variant: "info", duration: 3000 });
+      try {
+        await openBillingPortal();
+      }
+      catch (err) {
+        ctx.toast({ message: `Failed to open billing portal: ${err}`, variant: "error", duration: 3000 });
+      }
+    },
   },
   {
     name: "theme",

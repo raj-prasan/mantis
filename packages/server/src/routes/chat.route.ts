@@ -8,6 +8,12 @@ import { type ChatStreamEvent, type messagePart, toolCallArgsSchema, messagePart
 import type { Mode, MessageStatus } from "@mantis/database/enums";
 import * as Sentry from "@sentry/hono/bun";
 import { isSupportedChatModel, resolveChatModel } from "../lib/models";
+
+import type { LanguageModelUsage } from "ai";
+import { calculateCreditsUsage } from "../lib/credits";
+import { ingestUsage } from "../lib/polar";
+import type { AuthenticatedEnv } from "../middleware/require-auth";
+
 import { CHAT_SYSTEM_PROMPTS } from "../constants";
 import { createBashTool } from "../tools/bash";
 import { createReadTool } from "../tools/read";
@@ -57,19 +63,41 @@ function buildConversationHistory(
 
 type StreamParams = {
   sessionId: string;
+  userId: string
   model: string;
   history: { role: "user" | "assistant"; content: string }[];
   mode: Mode;
   cwd: string;
   abortController: AbortController;
 };
+type IngestUsageForMessageParams = {
+  messageId: string,
+  status: "complete" | "interrupted"
+}
 
 async function streamAIResponse(stream : SSEStreamingApi, params: StreamParams) {
-  const { sessionId, model, history, mode, cwd, abortController } = params;
+  const { sessionId, model,userId, history, mode, cwd, abortController } = params;
   const startTime = Date.now();
   const parts : messagePart[] = []
   const resolvedModel = resolveChatModel(model);
+  let completedUsage: LanguageModelUsage | null = null;
 
+  async function ingestMessageForUsage({ messageId, status }: IngestUsageForMessageParams) {
+    if (!completedUsage) {
+      throw new Error(`Usage is unavailable for ${status} message ${messageId}`);
+    }
+
+    const { creditsUsed } = calculateCreditsUsage({
+      provider: resolvedModel.provider,
+      model,
+      usage: completedUsage,
+    });
+    await ingestUsage({
+      customerExternalId: userId,
+      eventId: messageId,
+      creditsUsed,
+    });
+  }
     
   try {
     const result = aiStreamText({
@@ -178,6 +206,8 @@ async function streamAIResponse(stream : SSEStreamingApi, params: StreamParams) 
       }
     }
 
+    completedUsage = await result.usage;
+
     if (stream.aborted || abortController.signal.aborted) return;
 
     const elapsedTime = Date.now() - startTime;
@@ -191,11 +221,16 @@ async function streamAIResponse(stream : SSEStreamingApi, params: StreamParams) 
       sessionId,
       role: "assistant",
       content: fullResponse,
-      status: "complete",
+      status: "interrupted",
       parts: validatedParts,
       model,
       mode,
       duration: Math.round(elapsedTime/1000)
+    });
+
+    await ingestMessageForUsage({
+      messageId: assistantMessage.id,
+      status: assistantMessage.status,
     });
 
     const doneEvent: ChatStreamEvent = {
@@ -231,7 +266,7 @@ async function streamAIResponse(stream : SSEStreamingApi, params: StreamParams) 
   }
 }
 
-const app = new Hono()
+const app = new Hono<AuthenticatedEnv>()
   .post("/:sessionId/resume", async (c) => {
     const sessionId = c.req.param("sessionId");
     const session = await db.orm.public.Session.whereUnique(
@@ -263,6 +298,7 @@ const app = new Hono()
 
       await streamAIResponse(stream, {
         sessionId,
+        userId: session.userId,
         model: lastMessage.model,
         history,
         mode: lastMessage.mode,
@@ -324,6 +360,7 @@ const app = new Hono()
 
     await streamAIResponse(stream, {
       sessionId,
+      userId: c.get("userId"),
       model: data.model,
       history,
       mode: data.mode,

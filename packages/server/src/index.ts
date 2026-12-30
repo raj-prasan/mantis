@@ -4,6 +4,7 @@ import { db } from "@mantis/database/client";
 import { sentry } from "@sentry/hono/bun";
 import sessions from "./routes/session.route"
 import auth from "./routes/auth.route"
+import billing from "./routes/billing.route"
 import chat from "./routes/chat.route";
 import * as Sentry from "@sentry/hono/bun";
 // The Postgres client connects lazily in the background
@@ -11,6 +12,7 @@ await db.connect();
 
 const app = new Hono();
 import { requireAuth } from "./middleware/require-auth";
+import { requireCreditsBalance } from "./middleware/require-credits-balance";
 app.use(
   sentry(app, {
     dsn: "https://8c483fc3f13640c6bab57c01bb7e7a5e@o4511586131902464.ingest.us.sentry.io/4512368000630784",
@@ -50,10 +52,16 @@ app.onError((error,c)=>{
   }, 500)
 })
 
-app.use("/sessions/*", requireAuth);
-app.use("/chat/*", requireAuth);
+app.use("/sessions/*", requireAuth,requireCreditsBalance);
+app.use("/chat/*", requireAuth, requireCreditsBalance);
+app.use("/billing/checkout", requireAuth);
+app.use("/billing/portal", requireAuth);
 
-const routes = app.route("/sessions", sessions).route("/chat", chat).route("auth", auth);
+const routes = app
+  .route("/sessions", sessions)
+  .route("/chat", chat)
+  .route("auth", auth)
+  .route("billing", billing)
 
 export type AppType = typeof routes;
 

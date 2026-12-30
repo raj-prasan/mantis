@@ -19,6 +19,7 @@
     "@hono/zod-validator": "^0.9.1",
     "@mantis/database": "workspace:*",
     "@mantis/shared": "workspace:*",
+    "@polar-sh/sdk": "^1.6.0",
     "@sentry/bun": "^11.10.0",
     "@sentry/hono": "^11.10.0",
     "ai": "^7.0.162",
