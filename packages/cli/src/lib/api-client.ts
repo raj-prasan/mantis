@@ -1,7 +1,9 @@
 import {hc} from "hono/client"
 import type {AppType} from "@mantis/server"
 import {clearAuth, getAuth} from "./auth";
-const apiUrl = process.env.API_URL?.trim() || "http://localhost:3000";
+import { DEFAULT_API_URL } from "./config";
+
+const apiUrl = (process.env.API_URL?.trim() || DEFAULT_API_URL).replace(/\/+$/, "");
 
 export const apiClient = hc<AppType>(apiUrl,
   {

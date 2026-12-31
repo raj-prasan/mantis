@@ -1,11 +1,25 @@
 import http from "node:http";
 import open from "open";
 import { saveAuth } from "./auth";
+import {
+  DEFAULT_API_URL,
+  DEFAULT_CLERK_FRONTEND_API_URL,
+  DEFAULT_CLERK_OAUTH_CLIENT_ID,
+} from "./config";
 
 const LOGIN_TIMEOUT = 5 * 60 * 60 * 1000;;
-const ISSUER = process.env.CLERK_FRONTEND_API_URL!;
-const CLIENT_ID = process.env.CLERK_OAUTH_CLIENT_ID!;
-const API_URL = process.env.CLERK_API_URL || "http://localhost:3000";
+const ISSUER = (
+  process.env.CLERK_FRONTEND_API_URL?.trim() ||
+  DEFAULT_CLERK_FRONTEND_API_URL
+).replace(/\/+$/, "");
+const CLIENT_ID =
+  process.env.CLERK_OAUTH_CLIENT_ID?.trim() ||
+  DEFAULT_CLERK_OAUTH_CLIENT_ID;
+const API_URL = (
+  process.env.CLERK_API_URL?.trim() ||
+  process.env.API_URL?.trim() ||
+  DEFAULT_API_URL
+).replace(/\/+$/, "");
 
 type OAuthState = {
   nonce : string;
