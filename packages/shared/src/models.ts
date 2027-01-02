@@ -111,4 +111,4 @@ export function findSupportedChatModel(modelId: string){
   return SUPPORTED_CHAT_MODELS.find((model)=> model.id === modelId)
 }
 
-export const DEFAULT_CHAT_MODEL_ID: SupportedChatModelId = "gemini-3.5-flash-lite"
+export const DEFAULT_CHAT_MODEL_ID: SupportedChatModelId = "nvidia/nemotron-3.5-lightning-free"
